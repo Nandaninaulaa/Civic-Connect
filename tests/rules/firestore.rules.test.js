@@ -791,6 +791,21 @@ describe('Firestore Security Rules (Issue #20 Hardening)', () => {
           updatedAt: serverTimestamp(),
         })
       )
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(
+          doc(context.firestore(), 'issues', 'issue-resolved-legacy-alice'),
+          issue({
+            status: 'Resolved',
+            feedback: { rating: 5, tags: ['Quick response'] },
+          })
+        )
+      })
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-legacy-alice'), {
+          satisfactionFeedback: valid,
+          updatedAt: serverTimestamp(),
+        })
+      )
       await assertFails(
         updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
           satisfactionFeedback: { ...valid, rating: 'Very Satisfied' },
