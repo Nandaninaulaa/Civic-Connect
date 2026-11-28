@@ -325,7 +325,7 @@ service cloud.firestore {
       // Citizen updates are restricted to Pending edits, appeals, feedback, resolution acceptance/dispute, or voting; admins have full workflow access
       allow update: if (isAuthenticated() && (
                         (resource.data.reportedBy == request.auth.uid &&
-                          (isValidCitizenPendingEdit() || isCitizenAppeal() || isResolutionFeedback() || isCitizenAcceptResolution() || isCitizenDisputeResolution())) ||
+                          (isValidCitizenPendingEdit() || isCitizenAppeal() || isResolutionFeedback() || isCitizenSatisfactionFeedback() || isCitizenAcceptResolution() || isCitizenDisputeResolution())) ||
                         isCitizenUpvote() ||
                         isCitizenEndorsement()
                       )) || isAdmin();
