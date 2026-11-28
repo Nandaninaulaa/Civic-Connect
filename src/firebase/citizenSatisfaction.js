@@ -21,8 +21,8 @@ export function assertCitizenSatisfactionEligible(complaint, uid) {
   if (complaint.status !== 'Resolved') {
     throw new Error('Feedback is available only after the complaint is resolved.')
   }
-  if (complaint.satisfactionFeedback) {
-    throw new Error('Satisfaction feedback has already been submitted.')
+  if (complaint.satisfactionFeedback || complaint.feedback) {
+    throw new Error('Feedback has already been submitted.')
   }
 }
 
