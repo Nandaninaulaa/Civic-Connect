@@ -223,7 +223,28 @@ service cloud.firestore {
                   attachment.path.matches('resolution-feedback/' + request.auth.uid + '/' + issueId + '/[0-9a-f-]{36}')));
       }
 
-      function isCitizenAppeal() {
+      function isCitizenSatisfactionFeedback() {
+         let feedback = request.resource.data.get('satisfactionFeedback', {});
+         let allowedRatings = ['Satisfied', 'Partially Satisfied', 'Unsatisfied'];
+         let allowedTags = ['Prompt', 'Clean Work', 'Delayed', 'Incomplete'];
+         let tags = feedback.get('tags', []);
+         return feedback is map &&
+                resource.data.status == 'Resolved' &&
+                resource.data.get('satisfactionFeedback', null) == null &&
+                request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['satisfactionFeedback', 'updatedAt']) &&
+                feedback.keys().hasAll(['rating', 'tags', 'submittedBy', 'submittedAt']) &&
+                feedback.keys().hasOnly(['rating', 'tags', 'submittedBy', 'submittedAt']) &&
+                feedback.rating in allowedRatings &&
+                tags is list && tags.size() <= 4 &&
+                tags.hasOnly(allowedTags) &&
+                tags.size() == tags.toSet().size() &&
+                feedback.submittedBy == request.auth.uid &&
+                feedback.submittedAt == request.time &&
+                request.resource.data.updatedAt == request.time;
+       }
+
+       function isCitizenAppeal() {
         let resolvedAt = resource.data.get('resolvedAt', null);
         let reason = request.resource.data.get('reopenReason', null);
         return resource.data.status == 'Resolved' &&
