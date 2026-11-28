@@ -144,6 +144,11 @@ function LegacyFeedbackStamp({ feedback }) {
           ))}
         </div>
       )}
+      {feedback.comment && (
+        <p className="mt-3 whitespace-pre-wrap break-words text-sm text-emerald-900 dark:text-emerald-100">
+          {feedback.comment}
+        </p>
+      )}
       <p className="mt-2 text-xs text-emerald-800/80 dark:text-emerald-200/80">
         Your earlier response is preserved; you won't be asked to submit again.
       </p>
