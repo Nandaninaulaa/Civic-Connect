@@ -77,12 +77,18 @@ vi.mock('@/components/common/ComplaintLocationMap', () => ({
   ComplaintLocationMap: () => <div data-testid="mock-location-map" />,
 }))
 
-vi.mock('@/components/citizen/ResolutionFeedback', () => ({
-  ResolutionFeedback: ({ issueId, feedback }) => (
-    <div data-testid="mock-resolution-feedback">
-      {feedback ? 'Feedback Submitted' : <button type="button">Leave feedback</button>}
-    </div>
-  ),
+vi.mock('@/components/citizen/ResolutionFeedbackWidget', () => ({
+  ResolutionFeedbackWidget: ({ complaint, userId }) => {
+    if (complaint.status !== 'Resolved' || complaint.reportedBy !== userId) return null
+    return (
+      <div data-testid="resolution-feedback-widget">
+        {complaint.feedback
+          ? 'Feedback already on file'
+          : 'Was this issue resolved satisfactorily by the municipal team?'}
+        <button type="button">Share feedback</button>
+      </div>
+    )
+  },
 }))
 
 vi.mock('firebase/firestore', () => ({
@@ -168,7 +174,7 @@ describe('Before & After Visual Verification & 48h Dispute Window', () => {
     expect(slider.textContent).toContain('After')
   })
 
-  it('prompts the citizen for a 1-5 star satisfaction rating when resolved without feedback', async () => {
+  it('prompts the reporting citizen for three-option satisfaction feedback when resolved', async () => {
     runtime.complaint = {
       complaintId: 'CMP-2026-7777',
       title: 'Pothole repaired on 4th cross',
@@ -189,10 +195,10 @@ describe('Before & After Visual Verification & 48h Dispute Window', () => {
     })
 
     // Expect satisfaction rating prompt banner
-    const promptBanner = container.querySelector('[data-testid="satisfaction-rating-prompt"]')
+    const promptBanner = container.querySelector('[data-testid="resolution-feedback-widget"]')
     expect(promptBanner).not.toBeNull()
-    expect(promptBanner.textContent).toContain('Rate Your Resolution')
-    expect(promptBanner.textContent).toContain('1–5 stars')
+    expect(promptBanner.textContent).toContain('Was this issue resolved satisfactorily by the municipal team?')
+    expect(promptBanner.textContent).toContain('Share feedback')
   })
 
   it('enforces 48-hour Dispute Resolution window for reopening tickets', async () => {
