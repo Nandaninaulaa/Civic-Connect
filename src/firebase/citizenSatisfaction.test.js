@@ -70,6 +70,7 @@ describe('citizen satisfaction feedback', () => {
     [{ ...complaint, reportedBy: 'citizen-bob' }, 'Only the citizen'],
     [{ ...complaint, status: 'In Progress' }, 'only after the complaint is resolved'],
     [{ ...complaint, satisfactionFeedback: { rating: 'Unsatisfied' } }, 'already been submitted'],
+    [{ ...complaint, feedback: { rating: 5 } }, 'Feedback has already been submitted'],
   ])('rejects ineligible complaints before writing', async (currentComplaint, message) => {
     mocks.get.mockResolvedValueOnce({
       exists: () => true,
