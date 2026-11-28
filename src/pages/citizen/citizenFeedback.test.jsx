@@ -44,6 +44,8 @@ vi.mock('@/components/citizen/ResolutionFeedbackWidget', () => ({
         <div data-testid="resolution-feedback-legacy">
           Feedback already on file
           {complaint.feedback.rating}/5 stars
+          {complaint.feedback.tags?.join(' ')}
+          {complaint.feedback.comment}
         </div>
       )
     }
