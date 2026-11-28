@@ -231,6 +231,7 @@ service cloud.firestore {
          return feedback is map &&
                 resource.data.status == 'Resolved' &&
                 resource.data.get('satisfactionFeedback', null) == null &&
+                resource.data.get('feedback', null) == null &&
                 request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['satisfactionFeedback', 'updatedAt']) &&
                 feedback.keys().hasAll(['rating', 'tags', 'submittedBy', 'submittedAt']) &&
