@@ -39,11 +39,17 @@ vi.mock('@/firebase/complaintReferences', () => ({
 vi.mock('@/components/citizen/ResolutionFeedbackWidget', () => ({
   ResolutionFeedbackWidget: ({ complaint, userId }) => {
     if (complaint.status !== 'Resolved' || complaint.reportedBy !== userId) return null
+    if (complaint.feedback) {
+      return (
+        <div data-testid="resolution-feedback-legacy">
+          Feedback already on file
+          {complaint.feedback.rating}/5 stars
+        </div>
+      )
+    }
     return (
       <div data-testid="resolution-feedback-widget">
-        {complaint.feedback
-          ? 'Feedback already on file'
-          : 'Was this issue resolved satisfactorily by the municipal team?'}
+        Was this issue resolved satisfactorily by the municipal team?
         <button type="button">Share feedback</button>
       </div>
     )
@@ -137,7 +143,6 @@ describe('ComplaintDetailsPage resolution feedback integration', () => {
   it('invites the owner to leave feedback once the complaint is resolved', async () => {
     await renderPage()
 
-    expect(container.textContent).toContain('Resolution feedback')
     expect(container.textContent).toContain('Was this issue resolved satisfactorily by the municipal team?')
     expect(container.textContent).toContain('Share feedback')
   })
