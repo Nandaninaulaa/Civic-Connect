@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   assertFails,
   assertSucceeds,
@@ -741,6 +741,85 @@ describe('Firestore Security Rules (Issue #20 Hardening)', () => {
               path: `resolution-feedback/citizen-bob/issue-resolved-alice/${randomUUID()}`,
             },
           }),
+          updatedAt: serverTimestamp(),
+        })
+      )
+    })
+
+    it('allows the complaint owner to submit one-time three-option satisfaction feedback transactionally', async () => {
+      const db = alice()
+      const issueRef = doc(db, 'issues', 'issue-resolved-alice')
+
+      await assertSucceeds(
+        runTransaction(db, async (transaction) => {
+          const snapshot = await transaction.get(issueRef)
+          expect(snapshot.exists()).toBe(true)
+          transaction.update(issueRef, {
+            satisfactionFeedback: {
+              rating: 'Satisfied',
+              tags: ['Prompt', 'Clean Work'],
+              submittedBy: 'citizen-alice',
+              submittedAt: serverTimestamp(),
+            },
+            updatedAt: serverTimestamp(),
+          })
+        })
+      )
+
+      const saved = await getDoc(issueRef)
+      expect(saved.data().satisfactionFeedback.rating).toBe('Satisfied')
+      expect(saved.data().satisfactionFeedback.tags).toEqual(['Prompt', 'Clean Work'])
+    })
+
+    it('DENIES satisfaction feedback from another citizen, non-resolved complaints, invalid values, and overwrites', async () => {
+      const valid = {
+        rating: 'Partially Satisfied',
+        tags: ['Delayed'],
+        submittedBy: 'citizen-alice',
+        submittedAt: serverTimestamp(),
+      }
+
+      await assertFails(
+        updateDoc(doc(bob(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: { ...valid, submittedBy: 'citizen-bob' },
+          updatedAt: serverTimestamp(),
+        })
+      )
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-pending-alice'), {
+          satisfactionFeedback: valid,
+          updatedAt: serverTimestamp(),
+        })
+      )
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: { ...valid, rating: 'Very Satisfied' },
+          updatedAt: serverTimestamp(),
+        })
+      )
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: { ...valid, tags: ['Prompt', 'Prompt'] },
+          updatedAt: serverTimestamp(),
+        })
+      )
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: valid,
+          title: 'Tampered complaint',
+          updatedAt: serverTimestamp(),
+        })
+      )
+
+      await assertSucceeds(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: valid,
+          updatedAt: serverTimestamp(),
+        })
+      )
+      await assertFails(
+        updateDoc(doc(alice(), 'issues', 'issue-resolved-alice'), {
+          satisfactionFeedback: { ...valid, rating: 'Unsatisfied' },
           updatedAt: serverTimestamp(),
         })
       )
